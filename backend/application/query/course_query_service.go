@@ -17,5 +17,10 @@ func (svc *CourseQueryService) GetCourses(region, style, search string) ([]*cour
 
 func (svc *CourseQueryService) GetCourseByID(id int) (*course.CourseAggregate, error) {
 	return svc.repo.FindByID(id)
-} 
+}
+
+// GetRepository는 레포지토리 인스턴스를 반환합니다 (검증 서비스에서 사용)
+func (svc *CourseQueryService) GetRepository() course.CourseQueryRepository {
+	return svc.repo
+}
 

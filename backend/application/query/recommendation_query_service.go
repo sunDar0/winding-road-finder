@@ -78,4 +78,9 @@ func (svc *RecommendationQueryService) GetRecommendationById(id int) (*Recommend
 		Description: rec.Description,
 		Courses:     courses,
 	}, nil
-} 
+}
+
+// GetRepository는 추천 레포지토리 인스턴스를 반환합니다 (검증 서비스에서 사용)
+func (svc *RecommendationQueryService) GetRepository() recommendation.RecommendationRepository {
+	return svc.recRepo
+}

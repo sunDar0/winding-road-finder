@@ -70,9 +70,13 @@ func main() {
 	// 추천 코스 조회 서비스 및 레포지토리
 	recRepo := queryRepo.NewRecommendationQueryRepository()
 	recService := appQuery.NewRecommendationQueryService(recRepo, courseRepo)
-	// 코스 컨트롤러
+	// 검증 서비스 (제공된 암호화 키 사용)
+	verificationKey := "e7700255b912ab2fb30829b76dacc8a43fa29ded53e6e17102a3e9b1487b3dfc"
+	verificationService := appQuery.NewVerificationService(verificationKey)
+	// 컨트롤러들
 	controller := queryCtrl.NewCourseQueryController(courseService, recService)
-	routes.RegisterRoutes(r, controller)
+	verificationController := queryCtrl.NewVerificationController(verificationService, courseService, recService)
+	routes.RegisterRoutes(r, controller, verificationController)
 
 	r.Run(":8080")
 }

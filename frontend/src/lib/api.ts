@@ -1,6 +1,20 @@
 import { Course, CourseFilters } from "@/types/course";
 import { Recommendation } from "@/types/recommendation";
 
+// 검증 결과 타입 정의
+export interface VerificationResult {
+  isValid: boolean;
+  dataHash: string;
+  keyHash: string;
+  timestamp: string;
+  message: string;
+  dataSummary: {
+    coursesCount: number;
+    recommendationsCount: number;
+    totalRegions: number;
+  };
+}
+
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
@@ -68,6 +82,19 @@ class ApiClient {
   async healthCheck(): Promise<{ status: string }> {
     return this.request<{ status: string }>("/health");
   }
+
+  // 데이터 검증 관련 메서드들
+  async verifySystemData(): Promise<VerificationResult> {
+    return this.request<VerificationResult>("/verification/system");
+  }
+
+  async verifyCoursesData(): Promise<VerificationResult> {
+    return this.request<VerificationResult>("/verification/courses");
+  }
+
+  async verifyRecommendationsData(): Promise<VerificationResult> {
+    return this.request<VerificationResult>("/verification/recommendations");
+  }
 }
 
 // API 클라이언트 인스턴스
@@ -82,6 +109,11 @@ export const api = {
   recommendations: {
     getAll: () => apiClient.getRecommendations(),
     getById: (id: number) => apiClient.getRecommendationById(id),
+  },
+  verification: {
+    system: () => apiClient.verifySystemData(),
+    courses: () => apiClient.verifyCoursesData(),
+    recommendations: () => apiClient.verifyRecommendationsData(),
   },
   health: () => apiClient.healthCheck(),
 };
