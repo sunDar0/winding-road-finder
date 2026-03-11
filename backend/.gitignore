@@ -50,3 +50,6 @@ bin/
 # 개발 중 생성될 수 있는 파일
 *.pprof
 *.prof 
+
+.claude
+.omc
