@@ -9,6 +9,7 @@ import (
 	appQuery "github.com/sunDar0/winding-road-finder/backend/application/query"
 	"github.com/sunDar0/winding-road-finder/backend/domain/course"
 	"github.com/sunDar0/winding-road-finder/backend/models"
+	"github.com/sunDar0/winding-road-finder/backend/utils"
 )
 
 // ErrorResponse는 API 에러 응답을 정의합니다.
@@ -18,18 +19,20 @@ type ErrorResponse struct {
 
 // CourseQueryController는 코스 목록/상세 조회 요청을 처리합니다.
 type CourseQueryController struct {
-	service    *appQuery.CourseQueryService
-	recService *appQuery.RecommendationQueryService
+	service      *appQuery.CourseQueryService
+	recService   *appQuery.RecommendationQueryService
+	mapGenerator *utils.MapImageGenerator
 }
 
-func NewCourseQueryController(service *appQuery.CourseQueryService, recService *appQuery.RecommendationQueryService) *CourseQueryController {
-	return &CourseQueryController{service: service, recService: recService}
+func NewCourseQueryController(service *appQuery.CourseQueryService, recService *appQuery.RecommendationQueryService, mapGenerator *utils.MapImageGenerator) *CourseQueryController {
+	return &CourseQueryController{service: service, recService: recService, mapGenerator: mapGenerator}
 }
 
 // RegisterRoutes는 Gin 라우터에 엔드포인트를 등록합니다.
 func (ctrl *CourseQueryController) RegisterRoutes(rg *gin.RouterGroup) {
 	rg.GET("/courses", ctrl.GetCourses)
 	rg.GET("/courses/:id", ctrl.GetCourseByID)
+	rg.POST("/courses/:id/refresh-image", ctrl.RefreshCourseImage)
 	rg.GET("/recommendations", ctrl.GetRecommendations)
 	rg.GET("/recommendations/:id", ctrl.GetRecommendationById)
 }
@@ -164,6 +167,47 @@ func (ctrl *CourseQueryController)GetRecommendationById(c *gin.Context) {
 	}
 	
 	c.JSON(http.StatusOK, result)
+}
+
+// @Summary 코스 이미지 갱신
+// @Description 특정 코스의 썸네일/상세 이미지를 네이버 지도 API로 재생성합니다.
+// @Tags courses
+// @Accept json
+// @Produce json
+// @Param id path int true "코스 ID"
+// @Success 200 {object} map[string]string
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /courses/{id}/refresh-image [post]
+func (ctrl *CourseQueryController) RefreshCourseImage(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := strconv.Atoi(idStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "invalid id"})
+		return
+	}
+
+	agg, err := ctrl.service.GetCourseByID(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: err.Error()})
+		return
+	}
+	if agg == nil {
+		c.JSON(http.StatusNotFound, ErrorResponse{Error: "not found"})
+		return
+	}
+
+	if err := ctrl.mapGenerator.ForceGenerateImageForCourse(agg); err != nil {
+		c.JSON(http.StatusInternalServerError, ErrorResponse{Error: fmt.Sprintf("이미지 생성 실패: %v", err)})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":        "이미지 갱신 완료",
+		"thumbnailImage": fmt.Sprintf("/images/courses/thumbnails/course-%d.png", agg.ID),
+		"detailImage":    fmt.Sprintf("/images/courses/detail/course-%d.png", agg.ID),
+	})
 }
 
 // 도메인 모델을 DTO로 변환

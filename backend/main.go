@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 
 	"github.com/gin-contrib/cors"
@@ -32,17 +31,8 @@ func main() {
 	// 환경변수 로드
 	config := utils.LoadConfig()
 
-	// 이미지 생성 부트스트랩
-	if config.IsNaverConfigValid() {
-		fmt.Println("네이버 지도 API 설정 확인됨. 코스 이미지 생성을 시작합니다...")
-		if err := generateCourseImages(config); err != nil {
-			log.Printf("이미지 생성 중 에러 발생: %v", err)
-		} else {
-			fmt.Println("모든 코스 이미지 생성 완료!")
-		}
-	} else {
-		log.Println("네이버 API 설정이 없습니다. NEXT_PUBLIC_NAVER_CLIENT_ID와 NEXT_PUBLIC_NAVER_CLIENT 환경변수를 설정해주세요.")
-	}
+	// 이미지 생성기 초기화
+	mapGenerator := utils.NewMapImageGenerator(config)
 
 	r := gin.Default()
 
@@ -64,41 +54,12 @@ func main() {
 	})
 
 	// CQRS 의존성 주입 및 라우트 등록
-	// 코스 조회 서비스 및 레포지토리
 	courseRepo := queryRepo.NewCourseQueryRepository()
 	courseService := appQuery.NewCourseQueryService(courseRepo)
-	// 추천 코스 조회 서비스 및 레포지토리
 	recRepo := queryRepo.NewRecommendationQueryRepository()
 	recService := appQuery.NewRecommendationQueryService(recRepo, courseRepo)
-	// 코스 컨트롤러
-	controller := queryCtrl.NewCourseQueryController(courseService, recService)
+	controller := queryCtrl.NewCourseQueryController(courseService, recService, mapGenerator)
 	routes.RegisterRoutes(r, controller)
 
 	r.Run(":8080")
-}
-
-// generateCourseImages는 모든 코스에 대해 이미지를 생성합니다.
-func generateCourseImages(config *utils.Config) error {
-	// 코스 데이터 로드
-	courseRepo := queryRepo.NewCourseQueryRepository()
-	courses, err := courseRepo.FindAll("", "", "")
-	if err != nil {
-		return fmt.Errorf("코스 데이터 로드 실패: %v", err)
-	}
-
-	// 이미지 생성기 초기화
-	generator := utils.NewMapImageGenerator(config)
-
-	// 각 코스별로 이미지 생성
-	successCount := 0
-	for _, course := range courses {
-		if err := generator.GenerateImageForCourse(course); err != nil {
-			log.Printf("코스 %d 이미지 생성 실패: %v", course.ID, err)
-		} else {
-			successCount++
-		}
-	}
-
-	fmt.Printf("총 %d개 코스 중 %d개 이미지 생성 성공\n", len(courses), successCount)
-	return nil
 }
