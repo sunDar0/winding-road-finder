@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { CourseRouteMap } from '@/components/map/CourseRouteMap';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Course } from '@/types/course';
+import { api } from '@/lib/api';
 
 interface CourseDetailProps {
   course: Course;
@@ -9,6 +11,21 @@ interface CourseDetailProps {
 }
 
 export function CourseDetail({ course, onBack }: CourseDetailProps) {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [cacheBuster, setCacheBuster] = useState('');
+
+  const handleRefreshImage = async () => {
+    setIsRefreshing(true);
+    try {
+      await api.courses.refreshImage(course.id);
+      setCacheBuster(`?t=${Date.now()}`);
+    } catch (err) {
+      console.error('이미지 갱신 실패:', err);
+      alert('이미지 갱신에 실패했습니다.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
   const getAverageRating = () => {
     const ratings = Object.values(course.ratings);
     return (ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1);
@@ -72,12 +89,23 @@ export function CourseDetail({ course, onBack }: CourseDetailProps) {
 
       {/* 코스 경로 지도 */}
       <Card>
+        <CardHeader>
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              onClick={handleRefreshImage}
+              disabled={isRefreshing}
+            >
+              {isRefreshing ? '갱신 중...' : '코스 이미지 갱신'}
+            </Button>
+          </div>
+        </CardHeader>
         <CardContent>
-          <CourseRouteMap 
-            navPoints={course.nav} 
+          <CourseRouteMap
+            navPoints={course.nav}
             courseName={course.name}
             naverMapUrl={course.naverMapUrl}
-            detailImageUrl={course.detailImage}
+            detailImageUrl={`${course.detailImage}${cacheBuster}`}
           />
         </CardContent>
       </Card>

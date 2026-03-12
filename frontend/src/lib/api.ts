@@ -64,6 +64,11 @@ class ApiClient {
     return this.request<Recommendation>(`/recommendations/${id}`);
   }
 
+  // 코스 이미지 갱신
+  async refreshCourseImage(id: number): Promise<{ message: string; thumbnailImage: string; detailImage: string }> {
+    return this.request(`/courses/${id}/refresh-image`, { method: 'POST' });
+  }
+
   // 헬스 체크
   async healthCheck(): Promise<{ status: string }> {
     return this.request<{ status: string }>("/health");
@@ -78,6 +83,7 @@ export const api = {
   courses: {
     getAll: (filters?: CourseFilters) => apiClient.getCourses(filters),
     getById: (id: number) => apiClient.getCourseById(id),
+    refreshImage: (id: number) => apiClient.refreshCourseImage(id),
   },
   recommendations: {
     getAll: () => apiClient.getRecommendations(),
